@@ -3,8 +3,9 @@
 면세점들은 모두 **서울외국환중개(주)의 전일 고시환율**을 공통 적용한다.
 즉 오늘 서울외국환중개의 환율이 내일의 면세점 환율이 된다.
 
-dutyfreemania.com이 이를 매일 정리해 ~30일치 + 내일(D+1) 환율까지 한 페이지에
-google.charts.DataTable JS 형태로 노출한다. 동일 출처라 SMS 알림 환율과 100% 일치.
+dutyfreemania.com이 이를 매일 정리해 ~1년치 + 내일(D+1) 환율까지 한 페이지에
+`var ROWS = [["YYYY-MM-DD", rate], ...]` JS 배열로 노출한다(2026-11 개편 전에는
+google.charts `new Date(Y,M0,D)` 형식). 동일 출처라 SMS 알림 환율과 100% 일치.
 
 저장 형식: Daily_Data/exchange_rates.pkl  (dict[YYYYMMDD] = float, 덮어쓰기)
 """
@@ -22,17 +23,14 @@ from urllib3.util.retry import Retry
 
 logger = logging.getLogger("icn_pax_congestion.exchange_rate")
 
-SOURCE_URL = "http://dutyfreemania.com/"
+SOURCE_URL = "https://dutyfreemania.com/"
 UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
 )
 
-# google.charts 데이터: `[new Date(YYYY,M0,DD), 1450.8, 1450.8]`
-# M0는 JS Date 월(0-indexed) — 5월=4
-_ROW_RE = re.compile(
-    r"new\s+Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)\s*,\s*([\d.]+)"
-)
+# `var ROWS = [["2026-12-02",1333.7], ...]` (2026-11 개편 이후 형식)
+_ROW_RE = re.compile(r'\[\s*"(\d{4})-(\d{2})-(\d{2})"\s*,\s*([\d.]+)\s*\]')
 
 
 def _make_session() -> requests.Session:
@@ -58,21 +56,12 @@ def fetch_rates() -> dict[str, float]:
     HTML 구조 변경 등으로 파싱 실패 시 빈 dict 반환.
     """
     try:
-        r = _SESSION.get(SOURCE_URL, headers={"User-Agent": UA}, timeout=30, verify=False)
+        r = _SESSION.get(SOURCE_URL, headers={"User-Agent": UA}, timeout=30)
         r.raise_for_status()
     except Exception as exc:
         logger.warning("fetch_rates failed: %r", exc)
         return {}
-    rates: dict[str, float] = {}
-    for m in _ROW_RE.finditer(r.text):
-        year = int(m.group(1))
-        month0 = int(m.group(2))
-        day = int(m.group(3))
-        rate = float(m.group(4))
-        # JS Date 월은 0-indexed → +1
-        ymd = f"{year:04d}{month0 + 1:02d}{day:02d}"
-        rates[ymd] = rate
-    return rates
+    return {f"{y}{mo}{d}": float(v) for y, mo, d, v in _ROW_RE.findall(r.text)}
 
 
 def save_rates(daily_dir: Path, rates: dict[str, float]) -> Path:

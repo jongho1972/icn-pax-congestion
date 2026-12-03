@@ -57,7 +57,8 @@ def fetch_excel(ymd: str, terminal: str) -> bytes:
         DOWNLOAD_URL,
         params={"selTm": terminal, "pday": ymd},
         headers={"User-Agent": UA, "Accept": "*/*"},
-        timeout=60,
+        # 연결 10초·응답 60초: 접속 불가 시 빨리 실패해 워크플로 재시도로 넘김
+        timeout=(10, 60),
     )
     r.raise_for_status()
     ct = r.headers.get("content-type", "")

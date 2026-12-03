@@ -28,8 +28,9 @@ jobs:
       - name: Install dependencies
         run: pip install pandas==3.1.1 numpy==2.5.4 requests==2.34.2 xlrd==2.0.2  # requirements.txt와 동일 버전 고정
 
+      # airport.kr 일시 접속 불가(2026-12-03 17:25 연결 타임아웃) 대비: 실패 시 5분 뒤 1회 재시도
       - name: Run airport.kr Excel backfill (D-0 + D+1)
-        run: python3 backfill_excel.py
+        run: python3 backfill_excel.py || { echo "1차 실패 → 5분 뒤 재시도"; sleep 300; python3 backfill_excel.py; }
 
       - name: Commit and push if changed
         run: |
