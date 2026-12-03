@@ -12,8 +12,8 @@ airport.kr 공식 통계 페이지의 '엑셀 다운로드' 엔드포인트로 D
 | `icn_utils/exchange_rate.py` | dutyfreemania.com에서 면세점 고시환율(USD/KRW) 스크래핑 (서울외국환중개 전일 고시 = 모든 면세점 공통) |
 | `icn_utils/data_loader.py` | `load_day(daily_dir, ymd)` → 통합 dict 반환. 단일 pkl 로드 |
 | `icn_utils/aggregator.py` | KPI·MTD·시간대·gate별·노선별·예약합계(SMS 기준) 집계 + delta 계산 |
-| `backfill_excel.py` | airport.kr xls 다운(인증 없음, GET 1회) → 9개 시트 파싱 → 통합 dict pkl 저장 + 환율 동시 갱신 |
-| `Daily_Data/` | 일자별 통합 pkl `passgr_YYYYMMDD.pkl` + `exchange_rates.pkl` (환율 30+일치 누적) |
+| `backfill_excel.py` | airport.kr xls 다운(인증 없음, GET 1회, 연결 10초 제한) → 9개 시트 파싱 → 통합 dict pkl 저장 + 환율 동시 갱신. 워크플로가 실패 시 5분 뒤 1회 재시도(2026-12-03) |
+| `Daily_Data/` | 일자별 통합 pkl `passgr_YYYYMMDD.pkl` + `exchange_rates.pkl` (환율 누적, 사이트가 1년치 `var ROWS` 배열로 제공 — 2026-11 개편 후 형식) |
 | `Daily_Data/_archive_openapi/` | 구 OpenAPI 시절 pkl 보관 (사용 중지) |
 | `render.yaml` | (deprecated) 구 Render 배포 설정. 2026-05-15 VPS 전환 이후 미사용. **buildFilter 사용 금지 (참고)** |
 | `requirements.txt` | fastapi, uvicorn, jinja2, pandas, requests, **xlrd**, holidays — 전부 `==` 고정(2026-11-11). cron 워크플로우(daily-backfill·daily-mailer) `pip install`도 같은 버전 고정(2026-11-18) — 올릴 때 함께 갱신 |

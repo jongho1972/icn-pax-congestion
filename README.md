@@ -48,7 +48,7 @@
 
 | 워크플로우 | 시각 (KST) | 동작 |
 |---|---|---|
-| `daily-backfill.yml` | 17:25 · 23:30 | airport.kr xls → 9시트 파싱 → pkl 갱신 + 환율 갱신 → git push |
+| `daily-backfill.yml` | 17:25 · 23:30 | airport.kr xls → 9시트 파싱 → pkl 갱신 + 환율 갱신 → git push (실패 시 5분 뒤 1회 재시도) |
 | `refresh-cache.yml` | 17:30 · 23:35 | `POST /api/refresh` (X-Refresh-Token) |
 | `daily-mailer.yml` | 17:50 | Playwright 캡처(`body.capturing` + 1.5× zoom) → SMTP 발송 (수신자 41명) |
 | cron-job.org | 14분 간격 | `GET /healthz` 캐시 워밍 |
